@@ -12,6 +12,7 @@ const PLAYING_RANKS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, TWO_RANK];
 
 export interface SerializedGame {
 	bottom: Card[];
+	biddingStartIndex: number;
 	biddingTurns: number;
 	currentIndex: number;
 	lastPlay: Play | undefined;
@@ -32,6 +33,7 @@ export interface BetChange {
 export class Game {
 	bottom: Card[] = [];
 	players: Player[] = [];
+	biddingStartIndex: number = 0;
 	currentIndex: number = 0;
 	biddingTurns: number = 0;
 	bet: number = 0;
@@ -52,6 +54,7 @@ export class Game {
 	serialize(viewerId?: string): SerializedGame {
 		return {
 			bottom: this.bottom,
+			biddingStartIndex: this.biddingStartIndex,
 			biddingTurns: this.biddingTurns,
 			currentIndex: this.currentIndex,
 			lastPlay: this.lastPlay,
@@ -65,6 +68,7 @@ export class Game {
 	static deserialize(data: SerializedGame): Game {
 		const game = new Game();
 		game.bottom = data.bottom;
+		game.biddingStartIndex = data.biddingStartIndex ?? 0;
 		game.biddingTurns = data.biddingTurns ?? 0;
 		game.currentIndex = data.currentIndex;
 		game.lastPlay = data.lastPlay;
@@ -85,17 +89,24 @@ export class Game {
 	}
 
 	// Server Only
-	startGame(players: Player[]): void {
+	startGame(players: Player[], biddingStartIndex = 0): void {
 		this.players = [...players];
 
 		for (const [index, player] of this.players.entries())
 			player.index = index;
+		const normalizedBiddingStartIndex =
+			this.players.length === 0
+				? 0
+				: ((biddingStartIndex % this.players.length) +
+						this.players.length) %
+					this.players.length;
 
 		this.initializeDeck();
 		this.shuffleDeck();
 		this.dealCards();
 		this.phase = GamePhase.BIDDING;
-		this.currentIndex = 0;
+		this.biddingStartIndex = normalizedBiddingStartIndex;
+		this.currentIndex = normalizedBiddingStartIndex;
 		this.biddingTurns = 0;
 		this.bet = 0;
 		this.landlordIndex = undefined;
@@ -189,8 +200,8 @@ export class Game {
 			return this.currentIndex === this.landlordIndex;
 
 		if (this.biddingTurns >= this.players.length) {
-			this.landlordIndex = 0;
-			this.currentIndex = 0;
+			this.landlordIndex = this.biddingStartIndex;
+			this.currentIndex = this.biddingStartIndex;
 			this.bet = 1;
 			return true;
 		}

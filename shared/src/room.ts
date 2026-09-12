@@ -30,6 +30,7 @@ export class Room {
 	status: RoomStatus;
 	game: Game;
 	chat: Chat;
+	private nextBiddingStarterId: string | undefined = undefined;
 
 	constructor(code: string) {
 		this.code = code;
@@ -106,8 +107,14 @@ export class Room {
 		if (this.players.size < 3 || this.players.size > MAX_ROOM_PLAYERS)
 			return false;
 
+		const players = [...this.players.values()];
+		const biddingStartIndex =
+			findGamePlayerIndex(players, this.nextBiddingStarterId) ?? 0;
+
 		this.status = RoomStatus.PLAYING;
-		this.game.startGame([...this.players.values()]);
+		this.game.startGame(players, biddingStartIndex);
+		this.nextBiddingStarterId =
+			players[(biddingStartIndex + 1) % players.length]?.id;
 
 		return true;
 	}
