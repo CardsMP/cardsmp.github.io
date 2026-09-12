@@ -61,7 +61,7 @@ body.is-resizing-sidebar {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	border-radius: 8px;
+	border-radius: var(--radius-md);
 	background: transparent;
 	padding: 4px 8px;
 	height: auto;
@@ -143,7 +143,7 @@ body.is-resizing-sidebar {
 	vertical-align: middle;
 	margin-left: 8px;
 	border: 1.5px solid #e2b42b;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: #391c08;
 	width: 20px;
 	height: 20px;
@@ -172,7 +172,7 @@ body.is-resizing-sidebar {
 	align-items: center;
 	box-sizing: border-box;
 	border: 1px solid var(--border);
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	padding: 4px 8px;
 	min-width: 28px;
 	color: var(--text-primary) !important;

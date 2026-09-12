@@ -57,6 +57,7 @@
 	width: min(100%, var(--hand-size));
 	max-width: 100%;
 	height: var(--card-height);
+	touch-action: none;
 }
 
 .hand-card,

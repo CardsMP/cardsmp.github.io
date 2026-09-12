@@ -199,6 +199,11 @@ export function renderCardHand(onSelectionChanged?: () => void): void {
 		if (!currentKeys.has(key)) selectedCardKeys.delete(key);
 	}
 
+	const selectionGesture = createCardSelectionGesture(
+		handArea,
+		onSelectionChanged,
+	);
+
 	for (const card of myPlayer.hand.cards) {
 		const el = document.createElement("div");
 		const cardKey = getCardKey(card);
@@ -217,22 +222,177 @@ export function renderCardHand(onSelectionChanged?: () => void): void {
 		img.draggable = false;
 		el.append(img);
 
-		el.addEventListener("click", () => {
-			if (selectedCardKeys.has(cardKey)) {
-				selectedCardKeys.delete(cardKey);
-				el.classList.remove("selected");
-			} else {
-				selectedCardKeys.add(cardKey);
-				el.classList.add("selected");
-			}
-			onSelectionChanged?.();
-		});
+		el.addEventListener("pointerdown", selectionGesture.start);
 
 		el.style.zIndex = "1";
 		handArea.append(el);
 	}
 
 	applyCardRowLayout(handArea, handArea.childElementCount);
+}
+
+type CardSelectionGesture = {
+	start: (event: PointerEvent) => void;
+};
+
+function createCardSelectionGesture(
+	handArea: HTMLElement,
+	onSelectionChanged?: () => void,
+): CardSelectionGesture {
+	let activePointerId: number | undefined;
+	let selectDuringGesture = true;
+	let changedDuringGesture = false;
+	let lastClientX = 0;
+	let lastClientY = 0;
+	const visitedCardKeys = new Set<string>();
+
+	function start(event: PointerEvent): void {
+		if (event.button !== 0 || activePointerId !== undefined) return;
+
+		const card = getGestureCard(event.target);
+		if (!card) return;
+
+		const cardKey = card.dataset.cardKey;
+		if (!cardKey) return;
+
+		activePointerId = event.pointerId;
+		selectDuringGesture = !selectedCardKeys.has(cardKey);
+		changedDuringGesture = false;
+		lastClientX = event.clientX;
+		lastClientY = event.clientY;
+		visitedCardKeys.clear();
+
+		handArea.setPointerCapture(event.pointerId);
+		event.preventDefault();
+
+		applyGestureCard(card);
+		handArea.addEventListener("pointermove", move);
+		handArea.addEventListener("pointerup", stop);
+		handArea.addEventListener("pointercancel", stop);
+	}
+
+	function move(event: PointerEvent): void {
+		if (event.pointerId !== activePointerId) return;
+
+		for (const card of getCardsAlongPointerPath(
+			handArea,
+			lastClientX,
+			lastClientY,
+			event.clientX,
+			event.clientY,
+		)) {
+			applyGestureCard(card);
+		}
+
+		lastClientX = event.clientX;
+		lastClientY = event.clientY;
+	}
+
+	function stop(event: PointerEvent): void {
+		if (event.pointerId !== activePointerId) return;
+
+		if (handArea.hasPointerCapture(event.pointerId)) {
+			handArea.releasePointerCapture(event.pointerId);
+		}
+
+		handArea.removeEventListener("pointermove", move);
+		handArea.removeEventListener("pointerup", stop);
+		handArea.removeEventListener("pointercancel", stop);
+		activePointerId = undefined;
+
+		if (changedDuringGesture) onSelectionChanged?.();
+	}
+
+	function applyGestureCard(card: HTMLElement): void {
+		const cardKey = card.dataset.cardKey;
+		if (!cardKey || visitedCardKeys.has(cardKey)) return;
+
+		visitedCardKeys.add(cardKey);
+
+		const isSelected = selectedCardKeys.has(cardKey);
+		if (selectDuringGesture === isSelected) return;
+
+		if (selectDuringGesture) {
+			selectedCardKeys.add(cardKey);
+			card.classList.add("selected");
+		} else {
+			selectedCardKeys.delete(cardKey);
+			card.classList.remove("selected");
+		}
+		changedDuringGesture = true;
+	}
+
+	return { start };
+}
+
+function getGestureCard(target: EventTarget | null): HTMLElement | undefined {
+	if (!(target instanceof Element)) return;
+	const card = target.closest<HTMLElement>(".hand-card[data-card-key]");
+	return card ?? undefined;
+}
+
+function getCardAtPoint(
+	handArea: HTMLElement,
+	clientX: number,
+	clientY: number,
+): HTMLElement | undefined {
+	for (const element of document.elementsFromPoint(clientX, clientY)) {
+		const card = getGestureCard(element);
+		if (card && handArea.contains(card)) return card;
+	}
+}
+
+function getCardsAlongPointerPath(
+	handArea: HTMLElement,
+	startX: number,
+	startY: number,
+	endX: number,
+	endY: number,
+): HTMLElement[] {
+	const cards: HTMLElement[] = [];
+	const seen = new Set<HTMLElement>();
+	const distance = Math.hypot(endX - startX, endY - startY);
+	const step = getPointerPathSampleStep(handArea);
+	const sampleCount = Math.max(1, Math.ceil(distance / step));
+
+	for (let index = 0; index <= sampleCount; index++) {
+		const progress = index / sampleCount;
+		const card = getCardAtPoint(
+			handArea,
+			startX + (endX - startX) * progress,
+			startY + (endY - startY) * progress,
+		);
+		if (!card || seen.has(card)) continue;
+
+		seen.add(card);
+		cards.push(card);
+	}
+
+	return cards;
+}
+
+function getPointerPathSampleStep(handArea: HTMLElement): number {
+	const cardRects = [...handArea.querySelectorAll<HTMLElement>(".hand-card")]
+		.map((card) => card.getBoundingClientRect())
+		.filter((rect) => rect.width > 0 && rect.height > 0);
+
+	const sampleEdges = cardRects.map((rect) => Math.min(rect.width, rect.height));
+	for (let index = 1; index < cardRects.length; index++) {
+		const previous = cardRects[index - 1];
+		const current = cardRects[index];
+		const centerDistance = Math.hypot(
+			current.left + current.width / 2 - (previous.left + previous.width / 2),
+			current.top + current.height / 2 - (previous.top + previous.height / 2),
+		);
+		if (centerDistance > 0) sampleEdges.push(centerDistance);
+	}
+
+	const sampleEdge = Math.min(...sampleEdges);
+	if (Number.isFinite(sampleEdge) && sampleEdge > 0) return sampleEdge / 3;
+
+	const handRect = handArea.getBoundingClientRect();
+	const fallbackEdge = Math.min(handRect.width, handRect.height);
+	return Number.isFinite(fallbackEdge) && fallbackEdge > 0 ? fallbackEdge : 1;
 }
 
 export function createTableCardImage(

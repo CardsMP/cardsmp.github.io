@@ -8,6 +8,7 @@
 	transform: translate(-50%, -50%);
 	z-index: 1;
 	box-sizing: border-box;
+	border-radius: var(--radius-lg);
 	background: rgba(26, 29, 33, 0.96);
 	padding: var(--table-padding);
 	width: var(--table-width);
@@ -63,6 +64,7 @@
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
+	border-radius: var(--radius-md);
 	background-color: rgba(45, 51, 67, 0.846);
 	padding: var(--nameplate-padding);
 	pointer-events: none;
@@ -175,7 +177,7 @@
 	align-items: center;
 	box-sizing: border-box;
 	border: 1.5px solid #e2b42b;
-	border-radius: 6px;
+	border-radius: var(--radius-sm);
 	background: #391c08;
 	color: #e2b42b;
 	font-weight: 600;

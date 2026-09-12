@@ -26,6 +26,10 @@
 	--cyan: #3ab8d8;
 	--cyan-bright: #5dd4f0;
 	--cyan-dim: #2a9db3;
+
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
 }
 
 body {
@@ -33,6 +37,9 @@ body {
 	min-height: 100vh;
 	overflow: hidden;
 	font-family: "DM Sans", sans-serif;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .screen {
@@ -45,21 +52,26 @@ body {
 }
 
 input,
+textarea,
 label {
 	display: block;
 	width: 100%;
 }
 
-input {
+input,
+textarea {
 	flex-shrink: 0;
 	outline: none;
 	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-md);
 	background-color: var(--surface-solid);
 	padding: 0 16px;
 	height: 48px;
 	color: var(--text);
 	font-size: 16px;
 	line-height: 24px;
+	user-select: text;
+	-webkit-user-select: text;
 }
 
 input:focus {
@@ -73,6 +85,7 @@ button {
 	cursor: pointer;
 	box-sizing: border-box;
 	border: none;
+	border-radius: var(--radius-md);
 	padding: 8px 24px;
 	height: 48px;
 	font-weight: 600;
