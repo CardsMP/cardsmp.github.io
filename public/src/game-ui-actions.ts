@@ -1,5 +1,5 @@
 import type { Card } from "@shared/card";
-import { GamePhase } from "@shared/game";
+import { Game, GamePhase } from "@shared/game";
 import { MAX_ROOM_PLAYERS } from "@shared/room";
 import { renderCardHand } from "./game-ui-cards";
 import {
@@ -46,10 +46,9 @@ export function getSelectedCardObjects(): Card[] {
 }
 
 export function playSelectedCards(): boolean {
-	if (!isPlayersTurn()) return false;
+	if (!canPlaySelectedCards()) return false;
 
 	const cards = getSelectedCardObjects();
-	if (cards.length === 0) return false;
 
 	gs.socket.emit("play-cards", cards);
 	selectedCardKeys.clear();
@@ -163,7 +162,7 @@ export function renderActionButtons(): void {
 					renderActionButtons();
 				}
 			});
-			playBtn.disabled = !isTurn || getSelectedCardObjects().length === 0;
+			playBtn.disabled = !canPlaySelectedCards();
 			passBtn.disabled = !canPass();
 
 			if (isTurn) container.append(playBtn, passBtn);
@@ -243,6 +242,29 @@ function canBetLandlord(bet: number): boolean {
 	const game = gs.room?.game;
 	if (game?.phase !== GamePhase.BIDDING) return false;
 	return isBetOptionAvailable(bet, game.bet ?? 0);
+}
+
+function canPlaySelectedCards(): boolean {
+	const game = gs.room?.game;
+	if (!isPlayersTurn() || game?.phase !== GamePhase.PLAYING) return false;
+
+	const cards = getSelectedCardObjects();
+	if (cards.length === 0) return false;
+
+	const playType = Game.validatePlayType(cards, game.isDoubleDeck);
+	if (!playType) return false;
+
+	if (!game.lastPlay) return true;
+
+	return Game.canBeat(
+		{
+			cards,
+			type: playType.type,
+			value: playType.value,
+			playerIndex: game.currentIndex,
+		},
+		game.lastPlay,
+	);
 }
 
 function isBetOptionAvailable(bet: number, currentBet: number): boolean {

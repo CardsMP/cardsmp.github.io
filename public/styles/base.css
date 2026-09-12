@@ -27,9 +27,9 @@
 	--cyan-bright: #5dd4f0;
 	--cyan-dim: #2a9db3;
 
-	--radius-sm: 4px;
-	--radius-md: 6px;
-	--radius-lg: 8px;
+	--radius-sm: 0;
+	--radius-md: 0;
+	--radius-lg: 0;
 }
 
 body {

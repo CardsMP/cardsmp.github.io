@@ -21,7 +21,7 @@
 	display: block;
 	flex: 0 0 var(--card-width);
 	margin-left: 0;
-	border-radius: clamp(4px, calc(var(--card-width) * 0.0588), 8px);
+	border-radius: 0;
 	background: transparent;
 	width: var(--card-width);
 	height: var(--card-height);
@@ -112,7 +112,7 @@
 	position: fixed;
 	transform-origin: top left;
 	z-index: 80;
-	border-radius: clamp(4px, calc(var(--card-width) * 0.0588), 8px);
+	border-radius: 0;
 	object-fit: contain;
 	pointer-events: none;
 	will-change: transform, opacity;

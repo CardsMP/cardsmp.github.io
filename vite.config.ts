@@ -1,7 +1,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { defineConfig } from "vite";
-import { cp } from "node:fs/promises";
+import { cp, access } from "node:fs/promises";
 import { config } from "./shared/src/config";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -23,14 +23,20 @@ function copyStaticAssetDirs() {
 		name: "copy-static-asset-dirs",
 		async closeBundle() {
 			const distPublicDir = path.resolve(rootDir, "dist/public");
-			const assetDirs = ["cards", "img"];
+			const assetDirs = ["cards", "img", "small"];
 
 			await Promise.all(
-				assetDirs.map((dir) =>
-					cp(path.resolve(rootDir, "public", dir), path.join(distPublicDir, dir), {
+				assetDirs.map(async (dir) => {
+					const sourceDir = path.resolve(rootDir, "public", dir);
+					try {
+						await access(sourceDir);
+					} catch {
+						return;
+					}
+					await cp(sourceDir, path.join(distPublicDir, dir), {
 						recursive: true,
-					}),
-				),
+					});
+				}),
 			);
 		},
 	};

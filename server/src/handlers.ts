@@ -121,7 +121,7 @@ export function setupHandlers(socket: GameSocket): void {
 				socket.room.game.landlord?.hand.cards.length ?? bottom.length;
 			broadcastSystemChat(
 				socket.room,
-				`Bottom cards: ${formatCards(bottom)}.`,
+				`Bottom Cards: ${formatCards(bottom)}.`,
 			);
 			io.to(socket.room.code).emit(
 				"p-became-landlord",

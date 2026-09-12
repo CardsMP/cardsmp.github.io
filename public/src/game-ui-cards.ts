@@ -241,7 +241,6 @@ function createCardSelectionGesture(
 ): CardSelectionGesture {
 	let activePointerId: number | undefined;
 	let selectDuringGesture = true;
-	let changedDuringGesture = false;
 	let lastClientX = 0;
 	let lastClientY = 0;
 	const visitedCardKeys = new Set<string>();
@@ -257,7 +256,6 @@ function createCardSelectionGesture(
 
 		activePointerId = event.pointerId;
 		selectDuringGesture = !selectedCardKeys.has(cardKey);
-		changedDuringGesture = false;
 		lastClientX = event.clientX;
 		lastClientY = event.clientY;
 		visitedCardKeys.clear();
@@ -299,8 +297,6 @@ function createCardSelectionGesture(
 		handArea.removeEventListener("pointerup", stop);
 		handArea.removeEventListener("pointercancel", stop);
 		activePointerId = undefined;
-
-		if (changedDuringGesture) onSelectionChanged?.();
 	}
 
 	function applyGestureCard(card: HTMLElement): void {
@@ -319,7 +315,7 @@ function createCardSelectionGesture(
 			selectedCardKeys.delete(cardKey);
 			card.classList.remove("selected");
 		}
-		changedDuringGesture = true;
+		onSelectionChanged?.();
 	}
 
 	return { start };

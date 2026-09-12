@@ -90,7 +90,7 @@ export function initGameSocket(): void {
 			applyLandlordTransition(playerId, handCount);
 			updateUIPushChat({
 				id: "server",
-				message: `${playerId ? gs.room.players.get(playerId)?.name : "A player"} is the landlord!`,
+				message: `${playerId ? gs.room.players.get(playerId)?.name : "A player"} is landlord.`,
 			});
 			updateUIGame();
 		},

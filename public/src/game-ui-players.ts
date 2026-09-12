@@ -1,4 +1,5 @@
 import type { Player } from "@shared/player";
+import { PlayerStatus } from "@shared/player";
 import {
 	applyCardRowLayout,
 	createOpponentHand,
@@ -17,11 +18,24 @@ export function renderPlayerList(): void {
 	playerList.innerHTML = "";
 	for (const player of getSortedRoomPlayers()) {
 		const div = document.createElement("div");
-		div.className = "player-item";
 
 		const isLandlord = gs.room.game.landlord?.id === player.id;
 		const isYou = player.id === gs.player.id;
+		const isTurn =
+			isPlayerInCurrentRound(player) &&
+			gs.room.game.current?.id === player.id;
+		const isDisconnected = player.status === PlayerStatus.DISCONNECTED;
 		const score = player.score ?? 0;
+		div.className = [
+			"player-item",
+			isYou ? "own" : "",
+			isLandlord ? "is-landlord" : "",
+			isTurn ? "is-turn" : "",
+			isDisconnected ? "status-disconnected" : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+		div.dataset.playerId = player.id;
 
 		div.innerHTML = `
 			<div class="player-name">${escapeHtml(player.name || "?")}${isYou ? " (You)" : ""}${isLandlord ? '<span class="landlord-indicator">L</span>' : ""}</div>
@@ -56,7 +70,7 @@ export function renderNameplates(): void {
 			.join(" ");
 
 		const plate = document.createElement("div");
-		plate.className = `player-nameplate${rel === 0 ? " is-own" : ""}${player ? "" : " is-empty"}`;
+		plate.className = `player-nameplate${rel === 0 ? " own" : ""}${player ? "" : " is-empty"}`;
 		let opponentHand: HTMLElement | undefined;
 		let ownHand: HTMLElement | undefined;
 
@@ -66,6 +80,8 @@ export function renderNameplates(): void {
 			const isTurn =
 				isInCurrentRound && game.currentIndex === player.index;
 			const isLandlord = game?.landlord?.id === player.id;
+			const isDisconnected =
+				player.status === PlayerStatus.DISCONNECTED;
 			const cardCount = player.handCount ?? player.hand.cards.length;
 			const seat = player.index ?? rel;
 			const name = player.name || `P${seat + 1}`;
@@ -79,6 +95,8 @@ export function renderNameplates(): void {
 			plate.classList.add(
 				...[
 					isTurn ? "is-turn" : "",
+					isLandlord ? "is-landlord" : "",
+					isDisconnected ? "status-disconnected" : "",
 					detail ? "has-detail" : "no-detail",
 				].filter(Boolean),
 			);
@@ -146,6 +164,13 @@ function getSortedRoomPlayers(): Player[] {
 	const players = [...gs.room.players.values()];
 
 	return players.sort((a, b) => {
+		const aDisconnected = a.status === PlayerStatus.DISCONNECTED;
+		const bDisconnected = b.status === PlayerStatus.DISCONNECTED;
+		if (aDisconnected !== bDisconnected) return aDisconnected ? 1 : -1;
+
+		const scoreDifference = (b.score ?? 0) - (a.score ?? 0);
+		if (scoreDifference !== 0) return scoreDifference;
+
 		const aHasIndex = a.index !== undefined;
 		const bHasIndex = b.index !== undefined;
 		if (aHasIndex || bHasIndex) {

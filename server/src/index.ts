@@ -68,6 +68,7 @@ if (shouldUseDevClient && !hasBuiltClient) {
 } else if (hasBuiltClient) {
 	app.use("/cards", express.static(path.join(publicPath, "cards")));
 	app.use("/img", express.static(path.join(publicPath, "img")));
+	app.use("/small", express.static(path.join(publicPath, "small")));
 	app.use(express.static(publicPath));
 } else {
 	app.get("/", (_request, response) => {

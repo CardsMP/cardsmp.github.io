@@ -124,6 +124,17 @@ export function getCardImagePath(card: Card): string {
 	if (card.suit === "Red Joker") return getAssetPath("cards/Joker1.png");
 	if (card.suit === "Black Joker") return getAssetPath("cards/Joker2.png");
 
+	return getCardFaceImagePath(card, "cards");
+}
+
+export function getSmallCardImagePath(card: Card): string {
+	if (card.suit === "Red Joker") return getAssetPath("small/Joker1.png");
+	if (card.suit === "Black Joker") return getAssetPath("small/Joker2.png");
+
+	return getCardFaceImagePath(card, "small");
+}
+
+function getCardFaceImagePath(card: Card, dir: "cards" | "small"): string {
 	const suitMap: Record<string, string> = {
 		h: "hearts",
 		d: "diamonds",
@@ -140,22 +151,26 @@ export function getCardImagePath(card: Card): string {
 		2: "02",
 	};
 	const rank = rankMap[card.rank] || String(card.rank).padStart(2, "0");
-	return getAssetPath(`cards/${suitMap[card.suit]}_${rank}.png`);
+	return getAssetPath(`${dir}/${suitMap[card.suit]}_${rank}.png`);
 }
 
 export function preloadCardImages(cards: Card[]): void {
 	for (const card of cards) {
-		const href = getCardImagePath(card);
-		if (preloadedImages.has(href)) continue;
-		preloadedImages.add(href);
-
-		const link = document.createElement("link");
-		link.rel = "preload";
-		link.as = "image";
-		link.fetchPriority = "high";
-		link.href = href;
-		document.head.prepend(link);
+		preloadImage(getCardImagePath(card));
+		preloadImage(getSmallCardImagePath(card));
 	}
+}
+
+function preloadImage(href: string): void {
+	if (preloadedImages.has(href)) return;
+	preloadedImages.add(href);
+
+	const link = document.createElement("link");
+	link.rel = "preload";
+	link.as = "image";
+	link.fetchPriority = "high";
+	link.href = href;
+	document.head.prepend(link);
 }
 
 export function makeBtn(
