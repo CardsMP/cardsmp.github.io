@@ -26,10 +26,6 @@ export function isPlayersTurn(): boolean {
 }
 
 export function canPass(): boolean {
-	return isPlayersTurn() && canPrePass();
-}
-
-function canPrePass(): boolean {
 	const game = gs.room?.game;
 	const playerIndex = getLocalGamePlayerIndex();
 	return (
@@ -173,7 +169,7 @@ export function renderActionButtons(): void {
 			passBtn.disabled = !canPass();
 
 			if (isTurn) container.append(playBtn, passBtn);
-			else container.append(createPrePassButton(), createPrePlayButton());
+			else container.append(createPrePlayButton(), createPrePassButton());
 			break;
 		}
 	}
@@ -208,7 +204,6 @@ function createPrePassButton(): HTMLButtonElement {
 		}
 		renderActionButtons();
 	});
-	prePassBtn.disabled = !canPrePass();
 	prePassBtn.classList.toggle("is-active", enabled);
 	prePassBtn.setAttribute("aria-pressed", String(enabled));
 	return prePassBtn;
