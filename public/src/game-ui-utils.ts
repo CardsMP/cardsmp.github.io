@@ -13,10 +13,7 @@ import {
 	resetCardMotionHistory,
 	runCardMotion,
 } from "./game-ui-motion";
-import {
-	renderTableMessage,
-	renderTurnBanner,
-} from "./game-ui-notifications";
+import { renderTableMessage } from "./game-ui-notifications";
 import { renderNameplates, renderPlayerList } from "./game-ui-players";
 import {
 	renderGameInfoUI,
@@ -52,7 +49,6 @@ export function updateUIGame(): void {
 	renderNameplates();
 	renderCardHand(renderActionButtons);
 	renderActionButtons();
-	renderTurnBanner();
 	renderTableMessage();
 	renderGameInfoUI();
 	runReadyPreMove();
@@ -86,9 +82,6 @@ export function clearGameArea(): void {
 
 	const actionArea = document.querySelector("#action-buttons");
 	if (actionArea) actionArea.innerHTML = "";
-
-	const banner = document.querySelector("#turn-banner") as HTMLElement;
-	if (banner) banner.style.display = "none";
 
 	const msg = document.querySelector("#table-container") as HTMLElement;
 	if (msg) msg.innerHTML = "";

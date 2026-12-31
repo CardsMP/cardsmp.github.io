@@ -35,6 +35,8 @@ let lastRenderedPlaySignature: string | undefined;
 let activeTableMotionSignature: string | undefined;
 let activeTableMotionCount = 0;
 const hiddenTableTargets = new Set<HTMLImageElement>();
+let activeMotionCount = 0;
+const motionIdleWaiters: Array<() => void> = [];
 
 export function captureCardMotionSnapshot(): CardMotionSnapshot {
 	const game = gs.room?.game;
@@ -107,6 +109,13 @@ export function resetCardMotionHistory(): void {
 	revealAllTableTargets();
 }
 
+export function waitForCardMotionToSettle(): Promise<void> {
+	if (activeMotionCount === 0) return Promise.resolve();
+	return new Promise((resolve) => {
+		motionIdleWaiters.push(resolve);
+	});
+}
+
 function animateHandRelocations(snapshot: CardMotionSnapshot): void {
 	for (const card of document.querySelectorAll<HTMLElement>(
 		".hand-card[data-card-motion-key]",
@@ -129,17 +138,19 @@ function animateHandRelocations(snapshot: CardMotionSnapshot): void {
 		const finalTransform = getComputedStyle(card).transform;
 		const baseTransform = finalTransform === "none" ? "" : finalTransform;
 		card.classList.add("is-card-relocating");
-		const animation = card.animate(
-			[
+		const animation = trackMotion(
+			card.animate(
+				[
+					{
+						transform: `translate(${deltaX}px, ${deltaY}px) ${baseTransform}`.trim(),
+					},
+					{ transform: baseTransform || "none" },
+				],
 				{
-					transform: `translate(${deltaX}px, ${deltaY}px) ${baseTransform}`.trim(),
+					duration: CARD_MOVE_DURATION,
+					easing: CARD_MOVE_EASING,
 				},
-				{ transform: baseTransform || "none" },
-			],
-			{
-				duration: CARD_MOVE_DURATION,
-				easing: CARD_MOVE_EASING,
-			},
+			),
 		);
 		animation.addEventListener("finish", () => {
 			card.classList.remove("is-card-relocating");
@@ -215,21 +226,23 @@ function animateCardClone(
 
 	const scaleX = target.width / Math.max(source.width, 1);
 	const scaleY = target.height / Math.max(source.height, 1);
-	const animation = clone.animate(
-		[
+	const animation = trackMotion(
+		clone.animate(
+			[
+				{
+					opacity: 0.92,
+					transform: "translate3d(0, 0, 0) scale(1)",
+				},
+				{
+					opacity: 1,
+					transform: `translate3d(${target.left - source.left}px, ${target.top - source.top}px, 0) scale(${scaleX}, ${scaleY})`,
+				},
+			],
 			{
-				opacity: 0.92,
-				transform: "translate3d(0, 0, 0) scale(1)",
+				duration: CARD_PLACE_DURATION,
+				easing: CARD_PLACE_EASING,
 			},
-			{
-				opacity: 1,
-				transform: `translate3d(${target.left - source.left}px, ${target.top - source.top}px, 0) scale(${scaleX}, ${scaleY})`,
-			},
-		],
-		{
-			duration: CARD_PLACE_DURATION,
-			easing: CARD_PLACE_EASING,
-		},
+		),
 	);
 
 	const cleanup = () => {
@@ -345,6 +358,22 @@ function shouldSkipMotion(): boolean {
 		globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ??
 		false
 	);
+}
+
+function trackMotion(animation: Animation): Animation {
+	activeMotionCount += 1;
+	let settled = false;
+	const settle = () => {
+		if (settled) return;
+		settled = true;
+		activeMotionCount = Math.max(0, activeMotionCount - 1);
+		if (activeMotionCount === 0) {
+			for (const resolve of motionIdleWaiters.splice(0)) resolve();
+		}
+	};
+	animation.addEventListener("finish", settle, { once: true });
+	animation.addEventListener("cancel", settle, { once: true });
+	return animation;
 }
 
 function ownerCardKey(ownerId: string, cardKey: string): string {

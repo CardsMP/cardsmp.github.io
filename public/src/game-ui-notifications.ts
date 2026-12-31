@@ -1,42 +1,7 @@
 import { GamePhase } from "@shared/game";
 import { applyCardRowLayout, createTableCardImage } from "./game-ui-cards";
-import { getLocalGamePlayerIndex } from "./game-ui-local-player";
 import { escapeHtml, formatPlayType } from "./game-ui-utils";
 import { gs } from "./session";
-
-export function renderTurnBanner(): void {
-	const banner = document.querySelector("#turn-banner") as HTMLElement;
-	if (!banner) return;
-
-	if (!gs.room || !gs.player) {
-		banner.style.display = "none";
-		return;
-	}
-
-	const game = gs.room.game;
-	if (!game?.current) {
-		banner.style.display = "none";
-		return;
-	}
-
-	const currentName = game.players[game.currentIndex]?.name || "Unknown";
-	const isYou = game.currentIndex === getLocalGamePlayerIndex();
-
-	if (game.phase === "bidding") {
-		banner.textContent = isYou
-			? "Your turn to bid."
-			: `${currentName}'s turn to bid.`;
-		banner.style.display = "flex";
-	} else if (game.phase === "playing") {
-		banner.textContent = isYou
-			? "Your turn to play."
-			: `${currentName}'s turn to play.`;
-		banner.style.display = "flex";
-	} else {
-		banner.textContent = "";
-		banner.style.display = "none";
-	}
-}
 
 export function renderTableMessage(): void {
 	const msg = document.querySelector("#table-container") as HTMLElement;

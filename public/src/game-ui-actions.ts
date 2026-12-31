@@ -6,6 +6,7 @@ import {
 	getLocalGamePlayer,
 	getLocalGamePlayerIndex,
 } from "./game-ui-local-player";
+import { waitForCardMotionToSettle } from "./game-ui-motion";
 import { gs } from "./session";
 import {
 	clearPreMoveState,
@@ -175,10 +176,22 @@ export function renderActionButtons(): void {
 	}
 }
 
+let preMoveRun: Promise<void> = Promise.resolve();
+
 export function runReadyPreMove(): void {
-	if (!tryPreMoveCurrentTurn()) return;
-	renderCardHand(renderActionButtons);
-	renderActionButtons();
+	void queuePreMove();
+}
+
+function queuePreMove(): Promise<void> {
+	preMoveRun = preMoveRun
+		.catch(() => undefined)
+		.then(async () => {
+			await waitForCardMotionToSettle();
+			if (!tryPreMoveCurrentTurn()) return;
+			renderCardHand(renderActionButtons);
+			renderActionButtons();
+		});
+	return preMoveRun;
 }
 
 function createPrePlayButton(): HTMLButtonElement {

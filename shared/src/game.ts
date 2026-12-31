@@ -594,10 +594,10 @@ export class Game {
 
 		if (attachmentCards.length === 0) return undefined;
 
-		// Attached singles (excluded in 4-player): one card per triple; one pair is allowed.
+		// Attached singles (excluded in 4-player): one card per triple, all different ranks.
 		if (!doubleDeck && attachmentCards.length === numTriples) {
 			const attachmentCounts = Game.countRanks(attachmentCards);
-			if (Object.values(attachmentCounts).some((count) => count > 2))
+			if (Object.values(attachmentCounts).some((count) => count !== 1))
 				return undefined;
 			if ((attachmentCounts[JOKER_RANK] ?? 0) > 1) return undefined;
 

@@ -48,7 +48,6 @@
 	overflow: hidden;
 }
 
-#notification-area,
 #action-buttons {
 	display: flex;
 	flex: 0 0 var(--game-control-height);
@@ -57,26 +56,6 @@
 	gap: var(--action-button-gap);
 	width: 100%;
 	height: var(--game-control-height);
-}
-
-#turn-banner {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	gap: calc(var(--game-control-height) / 3);
-	z-index: 10;
-	box-sizing: border-box;
-	border-radius: var(--radius-md);
-	background: #0d0f10;
-	padding: calc(var(--game-control-height) / 4)
-		calc(var(--game-control-height) / 3);
-	width: fit-content;
-	height: var(--game-control-height);
-	color: #fff;
-	font-weight: 400;
-	font-size: 12px;
-	line-height: 18px;
-	white-space: nowrap;
 }
 
 #field-area {
