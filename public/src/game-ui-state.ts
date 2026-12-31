@@ -1,24 +1,26 @@
 import type { Card } from "@shared/card";
 
+export type PreMoveMode = "play" | "pass";
+
 export const selectedCardKeys: Set<string> = new Set();
-let preMoveEnabled = false;
+let preMoveMode: PreMoveMode | undefined;
 let preMoveBet: number | undefined;
 
 export function getCardKey(card: Card): string {
 	return card.uid ? `Card:${card.uid}` : `Card:${card.suit}:${card.rank}`;
 }
 
-export function isPreMoveEnabled(): boolean {
-	return preMoveEnabled;
+export function getPreMoveMode(): PreMoveMode | undefined {
+	return preMoveMode;
 }
 
-export function setPreMoveEnabled(enabled: boolean): void {
-	preMoveEnabled = enabled;
+export function setPreMoveMode(mode: PreMoveMode | undefined): void {
+	preMoveMode = mode;
 }
 
-export function togglePreMoveEnabled(): boolean {
-	preMoveEnabled = !preMoveEnabled;
-	return preMoveEnabled;
+export function togglePreMoveMode(mode: PreMoveMode): PreMoveMode | undefined {
+	preMoveMode = preMoveMode === mode ? undefined : mode;
+	return preMoveMode;
 }
 
 export function getPreMoveBet(): number | undefined {
@@ -30,6 +32,6 @@ export function setPreMoveBet(bet: number | undefined): void {
 }
 
 export function clearPreMoveState(): void {
-	preMoveEnabled = false;
+	preMoveMode = undefined;
 	preMoveBet = undefined;
 }

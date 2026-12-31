@@ -11,10 +11,10 @@ import {
 	clearPreMoveState,
 	getCardKey,
 	getPreMoveBet,
-	isPreMoveEnabled,
+	getPreMoveMode,
 	selectedCardKeys,
 	setPreMoveBet,
-	togglePreMoveEnabled,
+	togglePreMoveMode,
 } from "./game-ui-state";
 import { makeBtn } from "./game-ui-utils";
 
@@ -26,6 +26,10 @@ export function isPlayersTurn(): boolean {
 }
 
 export function canPass(): boolean {
+	return isPlayersTurn() && canPrePass();
+}
+
+function canPrePass(): boolean {
 	const game = gs.room?.game;
 	const playerIndex = getLocalGamePlayerIndex();
 	return (
@@ -91,10 +95,13 @@ export function tryPreMoveCurrentTurn(): boolean {
 		return betLandlord(bet);
 	}
 
-	if (!isPreMoveEnabled()) return false;
-	if (getSelectedCardObjects().length === 0) return passTurn();
-
-	return playSelectedCards();
+	const mode = getPreMoveMode();
+	if (mode === "pass") return passTurn();
+	if (mode === "play") {
+		if (getSelectedCardObjects().length === 0) return false;
+		return playSelectedCards();
+	}
+	return false;
 }
 
 export function renderActionButtons(): void {
@@ -166,7 +173,7 @@ export function renderActionButtons(): void {
 			passBtn.disabled = !canPass();
 
 			if (isTurn) container.append(playBtn, passBtn);
-			else container.append(createPreMoveButton());
+			else container.append(createPrePassButton(), createPrePlayButton());
 			break;
 		}
 	}
@@ -178,21 +185,33 @@ export function runReadyPreMove(): void {
 	renderActionButtons();
 }
 
-function createPreMoveButton(): HTMLButtonElement {
-	const hasSelectedCards = getSelectedCardObjects().length > 0;
-	const label = hasSelectedCards ? "Pre-play" : "Pre-pass";
-
-	const preMoveBtn = makeBtn(label, "btn-preplay", () => {
-		const enabled = togglePreMoveEnabled();
-		if (enabled && tryPreMoveCurrentTurn()) {
+function createPrePlayButton(): HTMLButtonElement {
+	const enabled = getPreMoveMode() === "play";
+	const prePlayBtn = makeBtn("Pre-play", "btn-preplay", () => {
+		const mode = togglePreMoveMode("play");
+		if (mode === "play" && tryPreMoveCurrentTurn()) {
 			renderCardHand(renderActionButtons);
 		}
 		renderActionButtons();
 	});
-	const enabled = isPreMoveEnabled();
-	preMoveBtn.classList.toggle("is-active", enabled);
-	preMoveBtn.setAttribute("aria-pressed", String(enabled));
-	return preMoveBtn;
+	prePlayBtn.classList.toggle("is-active", enabled);
+	prePlayBtn.setAttribute("aria-pressed", String(enabled));
+	return prePlayBtn;
+}
+
+function createPrePassButton(): HTMLButtonElement {
+	const enabled = getPreMoveMode() === "pass";
+	const prePassBtn = makeBtn("Pre-pass", "btn-preplay", () => {
+		const mode = togglePreMoveMode("pass");
+		if (mode === "pass" && tryPreMoveCurrentTurn()) {
+			renderCardHand(renderActionButtons);
+		}
+		renderActionButtons();
+	});
+	prePassBtn.disabled = !canPrePass();
+	prePassBtn.classList.toggle("is-active", enabled);
+	prePassBtn.setAttribute("aria-pressed", String(enabled));
+	return prePassBtn;
 }
 
 function createBetButton(
